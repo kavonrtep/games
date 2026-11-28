@@ -2280,3 +2280,49 @@ kbd {
 .gs-num { width: 5.5em; }
 .gs-views { margin: 6px 0; }
 .gs-summary { font-size: 12.5px; white-space: pre; overflow-x: auto; }
+
+/* =========================================================================
+   Ramachandran Explorer (ramachandran.html)
+   ========================================================================= */
+.rm-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 900px) { .rm-two { grid-template-columns: 1fr; } }
+.rm-view { position: relative; width: 100%; aspect-ratio: 1 / 1; border: 1px solid #d9d1c3; border-radius: 6px; overflow: hidden; background: #edece7; }
+.rm-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#rm-gl { cursor: grab; touch-action: none; }
+#rm-gl:active { cursor: grabbing; }
+#rm-overlay { pointer-events: none; }
+.rm-nogl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #4d4a44; }
+.rm-plot-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+#rm-plot { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; border-radius: 4px; }
+#rm-plot:focus-visible { outline: 2px solid #7a3e1d; outline-offset: 2px; }
+.rm-tip { position: absolute; pointer-events: none; background: rgba(31, 30, 27, 0.94); color: #fff; font-size: 12px; line-height: 1.4; padding: 6px 9px; border-radius: 4px; white-space: nowrap; z-index: 5; }
+.rm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.82em; color: #4d4a44; margin-top: 4px; }
+.rm-key { display: inline-flex; align-items: center; gap: 5px; }
+.rm-key i { display: inline-block; width: 12px; height: 12px; box-sizing: border-box; }
+.rm-k-marker { border-radius: 50%; border: 2px solid #1f1e1b; background: #fff; }
+.rm-k-ok { background: #16a34a; } .rm-k-warn { background: #d97706; } .rm-k-bad { background: #dc2626; }
+.rm-k-full { background: #9fd8b0; border: 1px solid #7fb893; } .rm-k-outer { background: #dcf0e2; border: 1px solid #b9d9c3; }
+.rm-k-ring { background: repeating-linear-gradient(135deg, #ece8e0 0 3px, #cdc6ba 3px 4px); border: 1px solid #cdc6ba; }
+.rm-key i.rm-k-point { width: 5px; height: 5px; background: rgba(30, 58, 138, 0.6); }
+.rm-key i.rm-k-fav { height: 0; width: 16px; border-top: 2px solid #1e3a8a; }
+.rm-key i.rm-k-allowed { height: 0; width: 16px; border-top: 1px dashed #1e3a8a; }
+.rm-phi { color: #0b7a70; } .rm-psi { color: #7a36b0; }
+.control-group span.rm-phi { color: #0b7a70; font-weight: 600; } .control-group span.rm-psi { color: #7a36b0; font-weight: 600; }
+.control-group #rm-phi-value, .control-group #rm-psi-value { color: #1f1e1b; font-family: 'JetBrains Mono', monospace; }
+input[type="range"].rm-range-phi { accent-color: #0b7a70; } input[type="range"].rm-range-psi { accent-color: #7a36b0; }
+.rm-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rm-presets button { padding: 5px 10px; background: #fff; border: 1px solid #c9bfae; color: #1f1e1b; font-size: 0.88em; }
+.rm-presets button:hover:not(:disabled) { border-color: #7a3e1d; background: #fbf8f2; }
+.rm-presets button:disabled { opacity: 0.4; cursor: default; }
+.rm-checks { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; font-size: 0.95em; }
+.rm-checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.rm-badge { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 4px; border-left: 4px solid; font-size: 1em; }
+.rm-badge.rm-ok { background: #ecfdf3; border-color: #16a34a; } .rm-badge.rm-warn { background: #fff7e6; border-color: #d97706; } .rm-badge.rm-bad { background: #fef0f0; border-color: #dc2626; }
+.rm-icon { font-size: 1.2em; width: 1.2em; text-align: center; }
+.rm-ok .rm-icon { color: #16a34a; } .rm-warn .rm-icon { color: #b45309; } .rm-bad .rm-icon { color: #dc2626; }
+.rm-table td { font-variant-numeric: tabular-nums; }
+.rm-table tbody tr { cursor: default; }
+.rm-pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 0.9em; white-space: nowrap; }
+.rm-pill.rm-bad { background: #fee2e2; color: #991b1b; } .rm-pill.rm-warn { background: #fef3c7; color: #92400e; }
+.rm-tasks { padding-left: 20px; font-size: 0.93em; line-height: 1.5; }
+.rm-tasks li { margin-bottom: 6px; }

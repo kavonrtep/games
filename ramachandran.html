@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ramachandran Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Ramachandran Explorer <span class="dp-sub">φ · ψ · steric clashes</span></h1>
+            <a href="index.html" class="back-link">← Back to Portal</a>
+        </header>
+
+        <div class="game-container">
+            <div class="main-panel at-main bl-main">
+                <section class="rm-stage">
+                    <div class="rm-two">
+                        <div>
+                            <h2>Peptide fragment <span class="dp-count" id="rm-res-name"></span></h2>
+                            <div class="rm-view" id="rm-view">
+                                <canvas id="rm-gl"></canvas>
+                                <canvas id="rm-overlay"></canvas>
+                                <div class="rm-nogl" id="rm-nogl" hidden>WebGL is not available in this browser, so the 3D model cannot be shown. The plot and the list of clashes still work.</div>
+                            </div>
+                            <p class="dp-hint">Drag to turn the model · wheel to zoom · double-click to reset the view. The central residue stands still; φ swings the peptide unit before it, ψ the one after it.</p>
+                        </div>
+                        <div>
+                            <h2>Ramachandran plot</h2>
+                            <div class="rm-plot-wrap">
+                                <canvas id="rm-plot" tabindex="0" aria-label="Ramachandran plot: phi on the horizontal axis, psi on the vertical axis. Arrow keys move the conformation."></canvas>
+                                <div class="rm-tip" id="rm-tip" hidden></div>
+                            </div>
+                            <p class="dp-hint">Drag the marker (or click anywhere) to set both angles at once. Arrow keys: 1°, with <kbd>Shift</kbd> 10°.</p>
+                            <div class="rm-legend" id="rm-legend"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h2>This conformation</h2>
+                    <div class="rm-status" id="rm-status"></div>
+                    <div id="rm-clashes"></div>
+                </section>
+            </div>
+
+            <div class="side-panel at-side">
+                <section>
+                    <h2>The principle</h2>
+                    <p>The peptide bond is planar and does not rotate. Each residue therefore has only two free main-chain angles: <strong class="rm-phi">φ</strong> (rotation about N–Cα) and <strong class="rm-psi">ψ</strong> (rotation about Cα–C).</p>
+                    <p>Most combinations of φ and ψ push two atoms into the same space. What is left over is, almost exactly, the α-helix and the β-strand. That is the Ramachandran principle (1963).</p>
+                </section>
+
+                <section class="scoring-controls">
+                    <h2>Residue</h2>
+                    <div class="dp-mode" id="rm-res">
+                        <label><input type="radio" name="rm-res" value="ala" checked> Alanine</label>
+                        <label><input type="radio" name="rm-res" value="gly"> Glycine</label>
+                        <label><input type="radio" name="rm-res" value="pro"> Proline</label>
+                    </div>
+                    <p class="dp-hint" id="rm-res-note"></p>
+                </section>
+
+                <section class="scoring-controls">
+                    <h2>Angles</h2>
+                    <div class="hm-controls-1">
+                        <div class="control-group"><label for="rm-phi"><span class="rm-phi">φ &nbsp;C(i−1)–N–Cα–C</span> <span id="rm-phi-value"></span></label><input type="range" id="rm-phi" class="rm-range-phi" min="-180" max="180" step="1"></div>
+                        <div class="control-group"><label for="rm-psi"><span class="rm-psi">ψ &nbsp;N–Cα–C–N(i+1)</span> <span id="rm-psi-value"></span></label><input type="range" id="rm-psi" class="rm-range-psi" min="-180" max="180" step="1"></div>
+                    </div>
+                    <div class="rm-presets" id="rm-presets"></div>
+                </section>
+
+                <section class="scoring-controls">
+                    <h2>Show</h2>
+                    <div class="rm-checks">
+                        <span class="at-param-title">3D model</span>
+                        <label><input type="checkbox" id="rm-show-vdw"> real atom sizes (contact spheres)</label>
+                        <label><input type="checkbox" id="rm-show-clashes" checked> clashes</label>
+                        <label><input type="checkbox" id="rm-show-planes"> peptide planes</label>
+                        <label><input type="checkbox" id="rm-show-labels" checked> atom names</label>
+                    </div>
+                    <div class="rm-checks">
+                        <span class="at-param-title">Plot</span>
+                        <label><input type="checkbox" id="rm-layer-trail" checked> conformations I have tried</label>
+                        <label><input type="checkbox" id="rm-layer-computed"> computed map (hard spheres)</label>
+                        <label><input type="checkbox" id="rm-layer-points" checked> residues observed in proteins</label>
+                        <label><input type="checkbox" id="rm-layer-contours"> observed: favoured / allowed contours</label>
+                        <label><input type="checkbox" id="rm-layer-regions" checked> region names</label>
+                    </div>
+                    <div class="dp-answer-row"><button id="rm-clear-trail">Clear my trail</button><span class="dp-hint" id="rm-trail-count"></span></div>
+                </section>
+
+                <section>
+                    <h2>Things to try</h2>
+                    <ol class="rm-tasks">
+                        <li>Start in the <strong>β-strand</strong> and increase φ towards 0°. Which atoms meet first? Carry on to +120°: what does Cβ hit there?</li>
+                        <li>Stay at φ = +120° and change to <strong>glycine</strong>. What happened to the clash, and to the map?</li>
+                        <li>Back in alanine, switch off the observed residues and map the allowed region yourself: drag the marker around and watch the trail turn green, amber or red. Then switch on the computed map.</li>
+                        <li>Go to the <strong>α-helix</strong>. It sits at the very edge of the computed region, yet it is the most common conformation in proteins. Why can real atoms get away with it?</li>
+                        <li>Switch on the observed contours for glycine. Around ψ = 0° proteins use conformations that hard spheres forbid. Which contact is it, and how short?</li>
+                        <li>Change to <strong>proline</strong>. Why is φ no longer free, and which atom is missing from the nitrogen?</li>
+                    </ol>
+                </section>
+
+                <section>
+                    <h2>How it is computed</h2>
+                    <p class="dp-hint">The fragment is built with standard bond lengths and angles (N–Cα–C = 110°, trans planar peptides). Two non-bonded atoms clash when they are closer than the contact distances of Ramachandran &amp; Sasisekharan (1968): a <em>normal</em> limit and a slightly shorter <em>outer</em> limit for each pair of elements. Cβ counts as one sphere; side-chain hydrogens are drawn but not tested.</p>
+                    <p class="dp-hint">Observed data: residues with main-chain B &lt; 30 from the Top500 structures, and the MolProbity Top8000 contours (favoured = 98 % of residues). Richardson Lab, Duke University, <a href="https://github.com/rlabduke/reference_data">reference_data</a>, CC BY 4.0; Lovell et al. (2003) Proteins 50:437.</p>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/ramaEngine.js"></script>
+    <script src="js/ramaData.js"></script>
+    <script src="js/ramaGL.js"></script>
+    <script src="js/ramaViews.js"></script>
+    <script src="js/ramaController.js"></script>
+</body>
+</html>
