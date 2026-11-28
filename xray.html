@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-ray Crystallography Toy</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>X-ray Crystallography Toy <span class="dp-sub">diffraction · phases · resolution · R-free</span></h1>
+            <a href="index.html" class="back-link">← Back to Portal</a>
+            <a href="ramachandran.html" class="back-link dp-right-link">Ramachandran Explorer →</a>
+        </header>
+
+        <div class="game-container">
+            <div class="main-panel at-main bl-main">
+                <div class="bl-tabs">
+                    <button class="bl-tab active" data-tab="crystal">1 · Crystal and diffraction</button>
+                    <button class="bl-tab" data-tab="phases">2 · Phases and resolution</button>
+                    <button class="bl-tab" data-tab="refine">3 · Model, R and R-free</button>
+                </div>
+
+                <section id="tab-crystal">
+                    <div class="rm-two">
+                        <div>
+                            <h2>Crystal <span class="dp-count" id="xr-crystal-note"></span></h2>
+                            <div class="xr-sq"><canvas id="xr-crystal" class="xr-canvas xr-drag"></canvas></div>
+                            <p class="dp-hint">A flat toy molecule, repeated in every unit cell. Drag an atom: all its copies move.</p>
+                        </div>
+                        <div>
+                            <h2>Diffraction pattern</h2>
+                            <div class="xr-sq"><canvas id="xr-pattern" class="xr-canvas"></canvas><div class="rm-tip" hidden></div></div>
+                            <p class="dp-hint">What the detector records: an intensity for every direction. Dashed rings: resolution. Point at the pattern for h, k and d.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-phases" hidden>
+                    <div class="rm-two">
+                        <div>
+                            <h2>Reflections <span class="dp-count" id="xr-refl-note"></span></h2>
+                            <div class="xr-sq"><canvas id="xr-spots" class="xr-canvas"></canvas><div class="rm-tip" hidden></div></div>
+                            <p class="dp-hint">Spot area = amplitude. Hollow spots lie beyond the resolution limit (solid ring) and are not used.</p>
+                        </div>
+                        <div>
+                            <h2>Electron density map <span class="dp-count" id="xr-map-note"></span></h2>
+                            <div class="xr-sq"><canvas id="xr-map" class="xr-canvas"></canvas></div>
+                            <div class="rm-legend" id="xr-map-legend"></div>
+                        </div>
+                    </div>
+                    <div class="rm-status" id="xr-phase-status"></div>
+                </section>
+
+                <section id="tab-refine" hidden>
+                    <div class="rm-two">
+                        <div>
+                            <h2>Map and model <span class="dp-count" id="xr-model-note"></span></h2>
+                            <div class="xr-sq"><canvas id="xr-build" class="xr-canvas xr-drag" tabindex="0" aria-label="Density map with the atoms of the model. Click to add an atom, drag to move one, Delete removes the selected atom."></canvas></div>
+                            <p class="dp-hint">Click on the map to add an atom · drag an atom to move it · click an atom and press <kbd>Delete</kbd> (or double-click it) to remove it.</p>
+                            <div class="rm-legend" id="xr-build-legend"></div>
+                        </div>
+                        <div>
+                            <h2>How well does the model fit?</h2>
+                            <div class="rm-facts" id="xr-r"></div>
+                            <div class="xr-chart"><canvas id="xr-rchart" class="xr-canvas"></canvas><div class="rm-tip" hidden></div></div>
+                            <div class="xr-actions">
+                                <button id="xr-refine" class="primary">Refine</button>
+                                <button id="xr-addpeak">Add atom at the highest difference peak</button>
+                                <button id="xr-auto">Add + refine</button>
+                                <button id="xr-undo">Undo</button>
+                            </div>
+                            <div class="rm-status" id="xr-refine-status"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="side-panel at-side">
+                <section data-for="crystal">
+                    <h2>From crystal to spots</h2>
+                    <p>X-rays scattered by one molecule are far too weak to measure. In a crystal, millions of molecules in the same orientation scatter together, and the waves add up only in certain directions: the <strong>reflections</strong>, numbered by whole numbers h and k.</p>
+                    <p>Where the spots are depends on the <strong>unit cell</strong>. How strong each one is depends on the <strong>molecule</strong> inside it.</p>
+                </section>
+                <section data-for="phases" hidden>
+                    <h2>The phase problem</h2>
+                    <p>Every reflection is a wave with an <strong>amplitude</strong> and a <strong>phase</strong>. Adding all the waves gives the electron density. The detector measures intensity only, which gives the amplitude; the phase is lost.</p>
+                    <p>Phases must come from elsewhere: here from a related model (molecular replacement). <strong>Resolution</strong> is how far out reflections were measured: the smallest d-spacing, in Å.</p>
+                </section>
+                <section data-for="refine" hidden>
+                    <h2>A structure is a model</h2>
+                    <p>We never see atoms. We put atoms into the map, compute the amplitudes that model would give, and compare them with the measured ones: that is the <strong>R factor</strong> (0 = perfect, about 0.55 = random atoms).</p>
+                    <p>A model can always be made to fit better by adding more atoms. So 10 % of the reflections are set aside and never used: <strong>R-free</strong> says how well the model predicts data it has not seen.</p>
+                </section>
+
+                <section class="scoring-controls">
+                    <h2>Crystal</h2>
+                    <div class="mm-controls"><label for="xr-mol">molecule:</label><select id="xr-mol"></select><button id="xr-reset-mol" title="Put the atoms back">Reset atoms</button></div>
+                    <div class="hm-controls-1">
+                        <div class="control-group" data-for="crystal"><label for="xr-n">unit cells shown and diffracting <span id="xr-n-value"></span></label><input type="range" id="xr-n" min="1" max="6" step="1"></div>
+                        <div class="control-group" data-for="crystal"><label for="xr-a">unit cell edge a <span id="xr-a-value"></span></label><input type="range" id="xr-a" min="14" max="30" step="1"></div>
+                        <div class="control-group"><label for="xr-b">disorder of the atoms (B factor) <span id="xr-b-value"></span></label><input type="range" id="xr-b" min="5" max="80" step="1"></div>
+                    </div>
+                    <p class="dp-hint" data-for="crystal">One cell alone gives a smooth pattern; more cells sharpen it into spots.</p>
+                </section>
+
+                <section class="scoring-controls" data-for="phases" hidden>
+                    <h2>Build the map from</h2>
+                    <div class="hm-controls-1">
+                        <div class="control-group"><label for="xr-dmin">resolution (smallest d) <span id="xr-dmin-value"></span></label><input type="range" id="xr-dmin" min="1" max="6" step="0.1"></div>
+                    </div>
+                    <span class="at-param-title">Phases</span>
+                    <div class="rm-checks" id="xr-phase-src">
+                        <label><input type="radio" name="xr-ph" value="true" checked> the true phases (never available in a real experiment)</label>
+                        <label><input type="radio" name="xr-ph" value="related"> from a related model that lacks three atoms</label>
+                        <label><input type="radio" name="xr-ph" value="other"> from a different molecule</label>
+                        <label><input type="radio" name="xr-ph" value="random"> random</label>
+                        <label><input type="radio" name="xr-ph" value="zero"> all zero</label>
+                    </div>
+                    <span class="at-param-title">Amplitudes</span>
+                    <div class="rm-checks" id="xr-amp-src">
+                        <label><input type="radio" name="xr-am" value="measured" checked> measured from this crystal</label>
+                        <label><input type="radio" name="xr-am" value="equal"> all set equal (measurement thrown away)</label>
+                    </div>
+                    <span class="at-param-title">Show</span>
+                    <div class="rm-checks">
+                        <label><input type="checkbox" id="xr-show-true" checked> the true atoms</label>
+                        <label><input type="checkbox" id="xr-show-phase"> colour the spots by phase</label>
+                    </div>
+                </section>
+
+                <section class="scoring-controls" data-for="refine" hidden>
+                    <h2>Experiment</h2>
+                    <div class="hm-controls-1">
+                        <div class="control-group"><label for="xr-rdmin">resolution of the data <span id="xr-rdmin-value"></span></label><input type="range" id="xr-rdmin" min="1" max="3" step="0.1"></div>
+                        <div class="control-group"><label for="xr-noise">measurement noise <span id="xr-noise-value"></span></label><input type="range" id="xr-noise" min="0" max="40" step="5"></div>
+                    </div>
+                    <span class="at-param-title">Start again from</span>
+                    <div class="xr-actions">
+                        <button data-start="related">a related model</button>
+                        <button data-start="random">random atoms</button>
+                        <button data-start="empty">nothing</button>
+                    </div>
+                    <span class="at-param-title">Show</span>
+                    <div class="rm-checks">
+                        <label><input type="checkbox" id="xr-layer-2fofc" checked> density map (2Fo − Fc)</label>
+                        <label><input type="checkbox" id="xr-layer-fofc" checked> difference map (Fo − Fc)</label>
+                        <label><input type="checkbox" id="xr-layer-truth"> the true atoms (the answer)</label>
+                    </div>
+                    <button id="xr-newdata">⟳ Measure a new crystal</button>
+                </section>
+
+                <section data-for="crystal">
+                    <h2>Things to try</h2>
+                    <ol class="rm-tasks">
+                        <li>Set one unit cell, then two, then six. What happens to the pattern, and where exactly do the spots end up?</li>
+                        <li>Make the unit cell larger. Do the spots move apart or together? (Real space and the pattern are reciprocal.)</li>
+                        <li>Choose "two atoms" and drag one. The pattern is a set of stripes: how does their spacing follow the distance between the atoms?</li>
+                        <li>Drag one atom of tryptophan. Do the spots move, or change strength?</li>
+                        <li>Increase the disorder. Which spots fade first, and what does that do to the resolution of the crystal?</li>
+                    </ol>
+                </section>
+                <section data-for="phases" hidden>
+                    <h2>Things to try</h2>
+                    <ol class="rm-tasks">
+                        <li>With the true phases, lower the resolution from 1 Å to 4 Å. When do the atoms merge, when does the hole in the ring close, and what is left at 4 Å?</li>
+                        <li>Keep the measured amplitudes and take the phases from a <strong>different molecule</strong>. Which molecule does the map show?</li>
+                        <li>Now the opposite: true phases, all amplitudes equal. What does that tell you about where the information is?</li>
+                        <li>Random phases: is anything left of the molecule?</li>
+                        <li>Phases from the <strong>related model</strong>: do the three atoms that the model lacks appear in the map? That is why molecular replacement works.</li>
+                    </ol>
+                </section>
+                <section data-for="refine" hidden>
+                    <h2>Things to try</h2>
+                    <ol class="rm-tasks">
+                        <li>The related model lacks three atoms. Find them in the difference map (green), add them and refine. Watch both R values.</li>
+                        <li>Carry on with "Add + refine" ten more times. Which R keeps falling, and which one turns? Switch on the true atoms: what did the extra atoms fit?</li>
+                        <li>Start from random atoms and refine twice. The density map puts density on the wrong atoms: this is <strong>model bias</strong>, the phases come from the model. How low does R get, compared with the right model?</li>
+                        <li>Drag one correct atom 1 Å away. What does the difference map show at the old and the new position?</li>
+                        <li>Set the resolution to 2.5 Å, start from the related model and refine. Why do the atoms wander? (Count reflections per parameter.)</li>
+                    </ol>
+                </section>
+
+                <section>
+                    <h2>About the toy</h2>
+                    <p class="dp-hint">A two-dimensional crystal with one molecule per square unit cell and no symmetry; atoms are Gaussian blobs weighted by their electrons. Structure factors, maps (Fourier synthesis), R factors and the refinement are computed exactly as in three dimensions, only smaller: a real data set has tens of thousands of reflections, restraints on bond lengths and angles, and a solvent model. Tryptophan is drawn flat with idealised bond lengths.</p>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/xrayEngine.js"></script>
+    <script src="js/xrayViews.js"></script>
+    <script src="js/xrayController.js"></script>
+</body>
+</html>

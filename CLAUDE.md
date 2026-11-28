@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 A set of static, dependency-free web apps (plain HTML/CSS/JS, no build step)
 for teaching bioinformatics students pairwise alignment, dotplots, BLAST, HMMs,
-genome assembly and protein backbone geometry. It is hosted on GitHub Pages, so everything must run in the
+genome assembly, protein backbone geometry and X-ray crystallography. It is hosted on GitHub Pages, so everything must run in the
 browser: no server, no bundler, no npm packages. `index.html` is the portal.
 
 ## Apps
@@ -27,6 +27,7 @@ browser: no server, no bundler, no npm packages. `index.html` is the portal.
 | `minimizers.html` | Minimizer Mapping Lab (long reads, minimap2-style): (w,k)-minimizers with window stepper, density vs 2/(w+1), alphabetical vs hash order, w+k−1 guarantee; minimizer index and anchors dotplot with frequency filter; chaining DP with minimap2 gap cost and base-level alignment (AlignEngine, CIGAR); repeats and MAPQ; mapping lab with MAPQ calibration + quiz | `minimizerController.js`, `minimizerViews.js`, `minimizerQuiz.js` |
 | `assembly.html` | Assembly Explorer: building a de Bruijn graph step by step (reads → k-mers → graph → contigs, clickable k-mers), repeats (k ≥ R + 2, contigs-vs-k sweep), sequencing errors (tips/bubbles, k-mer count histogram, coverage threshold), quiz. Genome, reads, graph and contigs share one horizontal scale | `assemblyController.js`, `assemblyGraphVisualizer.js`, `assemblyQuiz.js`, `assemblyExamples.js` |
 | `ramachandran.html` | Ramachandran Explorer, two tabs sharing one φ/ψ state. One residue: a peptide fragment (Ala / Gly / Pro) in a WebGL view linked both ways to a φ/ψ plot; sliders, presets, dragging on the plot; hard-sphere clashes listed and drawn; plot layers: student's trail, computed hard-sphere map, observed residues (Top500) and MolProbity Top8000 contours. A whole chain: poly-Ala with the same φ/ψ in every residue (helix axis kept vertical), DSSP hydrogen bonds coloured by i → i+k, residues per turn / rise / radius / handedness, self-collisions, map of where each bond type forms, table of reference structures computed by the engine | `ramaController.js`, `ramaViews.js`, `ramaGL.js` |
+| `xray.html` | X-ray Crystallography Toy on a 2D toy crystal (flat tryptophan and simpler molecules in a square p1 cell), three tabs: crystal and diffraction (1–6 × 1–6 unit cells, cell edge, B factor, draggable atoms; pattern of the finite crystal), phases and resolution (map from chosen amplitudes × phases: true, related model, different molecule, random, zero; resolution cut-off), model with R and R-free (click/drag atoms into 2Fo−Fc and Fo−Fc maps, refine, add atom at the highest difference peak, R history chart, noise, true atoms as the answer) | `xrayController.js`, `xrayViews.js`, `xrayEngine.js` |
 
 `advanced-global-alignment.html`, `dotplot-demo.html`, `dotplot-explorer.html` and
 `blast-demo.html` are redirects kept for old links.
@@ -94,6 +95,15 @@ browser: no server, no bundler, no npm packages. `index.html` is the portal.
   Top500 φ/ψ points, Top8000 contour classes as run lengths); keep the
   attribution on the page. `js/ramaGL.js` (`RamaGL`) is a small WebGL mesh
   renderer (spheres, cylinders, quads, 2D label overlay), no library.
+- `js/xrayEngine.js` (`XrayEngine`) – 2D crystal of Gaussian atoms (weight =
+  electrons, B factor): unique reflections to a resolution limit, structure
+  factors, Fourier synthesis by FFT (density in e/Å²), map correlation and
+  peaks, simulated measurement (noise, 10 % free set), R-work / R-free with
+  the scale fitted on the working set, 2Fo−Fc / Fo−Fc coefficients without the
+  free reflections, least-squares target with analytic gradient and steepest-
+  descent refinement of x, y and weight, intensity of a crystal of n × n cells.
+  Check after a change: FFT map equals the direct sum, R = 0 for the true
+  model without noise, analytic gradient equals the numeric one.
 - `js/msaEngine.js` – FASTA parsing, UPGMA guide tree, profile–profile
   progressive alignment, column statistics (entropy, information, PSSM,
   consensus) and PSSM scanning; `js/msaLogo.js` renders SVG logos.
