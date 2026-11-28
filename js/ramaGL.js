@@ -117,7 +117,7 @@ void main() {
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
         };
 
-        let R = o.rotation.slice(), zoom = o.zoom, center = [0, 0, 0];
+        let R = o.rotation.slice(), fit = o.zoom, user = 1, center = [0, 0, 0];   // zoom = fit (set by the page) × user (wheel)
         let scene = { spheres: [], cylinders: [], discs: [], quads: [], labels: [] };
         let pending = false, cssW = 0, cssH = 0;
 
@@ -147,7 +147,7 @@ void main() {
             material(color, alpha);
             gl.drawElements(gl.TRIANGLES, cyl.count, gl.UNSIGNED_SHORT, 0);
         }
-        const project = p => { const v = apply(R, sub(p, center)); return [cssW / 2 + v[0] * zoom * cssH / 2, cssH / 2 - v[1] * zoom * cssH / 2, v[2]]; };
+        const project = p => { const v = apply(R, sub(p, center)), zoom = fit * user; return [cssW / 2 + v[0] * zoom * cssH / 2, cssH / 2 - v[1] * zoom * cssH / 2, v[2]]; };
 
         function draw() {
             pending = false;
@@ -158,7 +158,7 @@ void main() {
             gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
             // rotation is row-major; GLSL wants column-major
             gl.uniformMatrix3fv(U.uRot, false, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
-            gl.uniform3fv(U.uCenter, center); gl.uniform1f(U.uScale, zoom); gl.uniform1f(U.uAspect, canvas.width / canvas.height);
+            gl.uniform3fv(U.uCenter, center); gl.uniform1f(U.uScale, fit * user); gl.uniform1f(U.uAspect, canvas.width / canvas.height);
 
             // 1. opaque
             gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -215,15 +215,15 @@ void main() {
         });
         const end = () => { drag = null; };
         canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-        canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(0.5, Math.max(0.07, zoom * Math.exp(-e.deltaY * 0.0012))); requestDraw(); }, { passive: false });
-        canvas.addEventListener('dblclick', () => { R = o.rotation.slice(); zoom = o.zoom; requestDraw(); });
+        canvas.addEventListener('wheel', e => { e.preventDefault(); user = Math.min(5, Math.max(0.4, user * Math.exp(-e.deltaY * 0.0012))); requestDraw(); }, { passive: false });
+        canvas.addEventListener('dblclick', () => { R = o.rotation.slice(); user = 1; requestDraw(); });
         if (typeof ResizeObserver !== 'undefined') new ResizeObserver(requestDraw).observe(canvas);
 
         return {
             setScene(s) { scene = Object.assign({ spheres: [], cylinders: [], discs: [], quads: [], labels: [] }, s); requestDraw(); },
             setCenter(c) { center = c.slice(); requestDraw(); },
-            setZoom(z) { zoom = z; o.zoom = z; requestDraw(); },
-            resetView() { R = o.rotation.slice(); zoom = o.zoom; requestDraw(); },
+            setZoom(z) { fit = z; requestDraw(); },
+            resetView() { R = o.rotation.slice(); user = 1; requestDraw(); },
             drawNow: draw, requestDraw
         };
     }

@@ -246,6 +246,152 @@ const RamaEngine = (() => {
         return q;
     }
 
+    // =====================================================================================
+    // A chain in which every residue has the same phi and psi (poly-alanine with end caps)
+    // =====================================================================================
+
+    /**
+     * n alanines, all with the same (phi, psi), between an acetyl cap (residue 0: Cα, C, O) and an
+     * N-methyl cap (residue n + 1: N, H, Cα), so every residue has both peptide units.
+     * Returns { n, atoms: [{ name, el, res, p }], bonds: [[i, j]], res: [{ N, H, CA, HA, CB, C, O }] } (indices into atoms).
+     * opts.backboneOnly leaves out Hα and Cβ.
+     */
+    function buildChain(n, phi, psi, opts) {
+        const G = GEOM, full = !(opts && opts.backboneOnly);
+        const atoms = [], bonds = [], res = [];
+        for (let i = 0; i <= n + 1; i++) res.push({});
+        const put = (r, name, el, p) => { res[r][name] = atoms.length; atoms.push({ name, el, res: r, p }); return p; };
+        const bond = (r1, a, r2, b) => bonds.push([res[r1][a], res[r2][b]]);
+        const P = (r, name) => atoms[res[r][name]].p;
+
+        put(0, 'CA', 'C', [0, 0, 0]);
+        put(0, 'C', 'C', [G.CA_C, 0, 0]);
+        put(1, 'N', 'N', place([0, 1, 0], P(0, 'CA'), P(0, 'C'), G.C_N, G.CA_C_N, 180));
+        bond(0, 'CA', 0, 'C'); bond(0, 'C', 1, 'N');
+        for (let i = 1; i <= n + 1; i++) {
+            const CAp = P(i - 1, 'CA'), Cp = P(i - 1, 'C'), N = P(i, 'N');
+            const CA = put(i, 'CA', 'C', place(CAp, Cp, N, G.N_CA, G.C_N_CA, 180));
+            put(i - 1, 'O', 'O', place(CA, N, Cp, G.C_O, 360 - G.CA_C_N - G.CA_C_O, 0));
+            put(i, 'H', 'H', place(CAp, Cp, N, G.N_H, G.C_N_H, 0));
+            bond(i, 'N', i, 'CA'); bond(i - 1, 'C', i - 1, 'O'); bond(i, 'N', i, 'H');
+            if (i === n + 1) break;
+            const C = put(i, 'C', 'C', place(Cp, N, CA, G.CA_C, G.TAU, phi));
+            put(i + 1, 'N', 'N', place(N, CA, C, G.C_N, G.CA_C_N, psi));
+            bond(i, 'CA', i, 'C'); bond(i, 'C', i + 1, 'N');
+            if (full) {
+                const [plus, minus] = tetra(CA, N, C, 1);
+                put(i, 'CB', 'C', add(CA, mul(sub(plus, CA), G.CA_CB)));
+                put(i, 'HA', 'H', add(CA, mul(sub(minus, CA), G.CA_HA)));
+                bond(i, 'CA', i, 'CB'); bond(i, 'CA', i, 'HA');
+            }
+        }
+        return { n, phi, psi, atoms, bonds, res };
+    }
+
+    /**
+     * Backbone hydrogen bonds C=O(i) ··· H–N(i+k) by the DSSP criterion (Kabsch & Sander 1983):
+     * electrostatic energy E = 0.084 · 332 · (1/r(ON) + 1/r(CH) − 1/r(OH) − 1/r(CN)) kcal/mol, bond when E < −0.5.
+     * Returns [{ acc, don, k, E, dOH }], k = don − acc (3: 3₁₀-helix, 4: α-helix, 5: π-helix).
+     */
+    const HB_CUTOFF = -0.5;
+    function hbondEnergy(O, C, N, H) { return 27.888 * (1 / dist(O, N) + 1 / dist(C, H) - 1 / dist(O, H) - 1 / dist(C, N)); }
+    function chainHbonds(chain) {
+        const out = [], P = (r, name) => chain.atoms[chain.res[r][name]].p;
+        for (let a = 0; a <= chain.n; a++) for (let d = 1; d <= chain.n + 1; d++) {
+            if (Math.abs(d - a) < 2) continue;
+            const O = P(a, 'O'), H = P(d, 'H');
+            if (dist(O, H) > 3.2) continue;
+            const Ev = hbondEnergy(O, P(a, 'C'), P(d, 'N'), H);
+            if (Ev < HB_CUTOFF) out.push({ acc: a, don: d, k: d - a, E: Ev, dOH: dist(O, H) });
+        }
+        return out;
+    }
+
+    /**
+     * The helix that a regular chain forms, from four consecutive Cα atoms: every regular chain is a helix
+     * (a strand is a helix with two residues per turn). Returns
+     * { theta (rotation per residue, °), perTurn, rise (Å per residue, along the axis), pitch, radius,
+     *   handed: 'right' | 'left' | 'none', axis (unit vector, N → C), point (a point on the axis) }.
+     */
+    function helixParams(chain) {
+        const m = Math.max(1, Math.min(chain.n - 3, Math.floor(chain.n / 2) - 1));
+        const ca = [0, 1, 2, 3].map(k => chain.atoms[chain.res[m + k].CA].p);
+        const b1 = sub(ca[1], ca[0]), b2 = sub(ca[2], ca[1]), b3 = sub(ca[3], ca[2]);
+        const d1 = sub(b1, b2), d2 = sub(b2, b3), cr = cross(d1, d2);
+        const ends = sub(chain.atoms[chain.res[chain.n].CA].p, chain.atoms[chain.res[1].CA].p);
+        const cosT = Math.max(-1, Math.min(1, dot(d1, d2) / ((len(d1) * len(d2)) || 1)));
+        const theta = Math.acos(cosT) / RAD;
+        let axis, rise, handed;
+        if (len(cr) < 1e-3 * len(d1) * len(d2) || len(d1) < 1e-6) {       // 2 residues per turn (or a straight line): no handedness
+            axis = unit(ends); rise = dot(b2, axis); handed = 'none';
+        } else {
+            axis = unit(cr); rise = dot(b2, axis);
+            handed = Math.abs(rise) < 0.02 ? 'none' : rise > 0 ? 'right' : 'left';
+            if (rise < 0) { axis = mul(axis, -1); rise = -rise; }
+        }
+        const radius = len(d1) / (2 * (1 - cosT) || 1);
+        const point = sub(ca[1], mul(unit(d1), radius));
+        const perTurn = theta > 1e-6 ? 360 / theta : Infinity;
+        return { theta, perTurn, rise, pitch: rise * perTurn, radius, handed, axis, point };
+    }
+
+    /**
+     * Does the chain run into itself? Heavy atoms of residues at least two apart, closer than the outer limit.
+     * O ··· N pairs are left out: they are hydrogen-bond partners and may come closer.
+     */
+    function chainCollisions(chain) {
+        const A = chain.atoms, out = [];
+        for (let i = 0; i < A.length; i++) {
+            if (A[i].el === 'H') continue;
+            for (let j = i + 1; j < A.length; j++) {
+                if (A[j].el === 'H' || Math.abs(A[j].res - A[i].res) < 2) continue;
+                if ((A[i].el === 'O' && A[j].el === 'N') || (A[i].el === 'N' && A[j].el === 'O')) continue;
+                const d = dist(A[i].p, A[j].p), lim = limitFor(A[i].el, A[j].el)[1];
+                if (d < lim) out.push({ i, j, d, limit: lim });
+            }
+        }
+        out.sort((x, y) => (x.d - x.limit) - (y.d - y.limit));
+        return out;
+    }
+
+    /** Chain coordinates turned so that the helix axis is vertical (N-terminus at the bottom) and the centre is at the origin. */
+    function chainInAxisFrame(chain, hp) {
+        const y = hp.axis;
+        let c = [0, 0, 0];
+        for (const a of chain.atoms) c = add(c, a.p);
+        c = mul(c, 1 / chain.atoms.length);
+        let x = sub(chain.atoms[chain.res[Math.ceil(chain.n / 2)].CA].p, c);
+        x = sub(x, mul(y, dot(x, y)));
+        if (len(x) < 1e-6) x = cross(y, Math.abs(y[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]);
+        x = unit(x);
+        const z = cross(x, y);
+        const tf = p => { const v = sub(p, c); return [dot(v, x), dot(v, y), dot(v, z)]; };
+        return { tf, atoms: chain.atoms.map(a => tf(a.p)) };
+    }
+
+    /**
+     * Which backbone hydrogen bond does a regular chain with these angles make? One value per cell of a step° grid:
+     * 0 none (or a conformation that clashes), otherwise k of the strongest C=O(i) ··· H–N(i+k) bond, k = 2 … 5.
+     */
+    const hbCache = {};
+    function computeHbondMap(step) {
+        step = step || 3;
+        if (hbCache[step]) return hbCache[step];
+        const n = Math.round(360 / step), types = new Uint8Array(n * n);
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+            const ch = buildChain(7, -180 + step / 2 + i * step, -180 + step / 2 + j * step, { backboneOnly: true });
+            const P = (r, name) => ch.atoms[ch.res[r][name]].p;
+            let best = HB_CUTOFF, k = 0;
+            if (levelAt('ala', ch.phi, ch.psi) === 2) continue;          // sterically impossible anyway
+            for (let d = 3; d <= 6; d++) {
+                const Ev = hbondEnergy(P(1, 'O'), P(1, 'C'), P(d, 'N'), P(d, 'H'));
+                if (Ev < best) { best = Ev; k = d - 1; }
+            }
+            types[i * n + j] = k;
+        }
+        return (hbCache[step] = { step, n, types });
+    }
+
     /** Wrap an angle to (-180, 180]. */
     function wrap(a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; }
 
@@ -256,11 +402,12 @@ const RamaEngine = (() => {
         { id: 'beta-par', name: 'β-strand (parallel)', phi: -119, psi: 113 },
         { id: 'ppii', name: 'polyproline II', phi: -75, psi: 145 },
         { id: 'h310', name: '3₁₀-helix', phi: -49, psi: -26 },
+        { id: 'pi', name: 'π-helix', phi: -57, psi: -70 },
         { id: 'alphaL', name: 'left-handed α', phi: 57, psi: 47 },
         { id: 'zero', name: 'φ = 0, ψ = 0', phi: 0, psi: 0 }
     ];
 
-    return { GEOM, VDW, CONTACT, toResidueFrame, LIMITS, RESIDUES, PRESETS, PRO_PHI, coords, model, evaluate, levelAt, computeMap, dihedral, place, dist, wrap, proRingDistance, limitFor };
+    return { GEOM, VDW, CONTACT, toResidueFrame, LIMITS, RESIDUES, PRESETS, PRO_PHI, coords, model, evaluate, levelAt, computeMap, buildChain, chainHbonds, helixParams, chainCollisions, chainInAxisFrame, computeHbondMap, HB_CUTOFF, dihedral, place, dist, wrap, proRingDistance, limitFor };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = RamaEngine;

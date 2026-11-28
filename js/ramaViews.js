@@ -66,6 +66,25 @@ const RamaViews = (() => {
         return (bmpCache[res] = c);
     }
 
+    // ---- hydrogen-bond map of a regular chain as a small bitmap (transparent where no bond forms)
+    const HB_RGB = { 2: [13, 148, 136], 3: [37, 99, 235], 4: [192, 38, 211], 5: [234, 88, 12] };
+    const HB_HEX = { 2: '#0d9488', 3: '#2563eb', 4: '#c026d3', 5: '#ea580c' };
+    const HB_NAME = { 2: 'i → i+2 (γ-turn)', 3: 'i → i+3 (3₁₀-helix)', 4: 'i → i+4 (α-helix)', 5: 'i → i+5 (π-helix)' };
+    let hbBmp = null;
+    function hbondBitmap() {
+        if (hbBmp) return hbBmp;
+        const m = E.computeHbondMap(3), n = m.n;
+        const c = document.createElement('canvas'); c.width = c.height = n;
+        const ctx = c.getContext('2d'), img = ctx.createImageData(n, n);
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+            const f = HB_RGB[m.types[i * n + j]], o = ((n - 1 - j) * n + i) * 4;
+            if (!f) continue;
+            img.data[o] = f[0]; img.data[o + 1] = f[1]; img.data[o + 2] = f[2]; img.data[o + 3] = 120;
+        }
+        ctx.putImageData(img, 0, 0);
+        return (hbBmp = c);
+    }
+
     /**
      * Plot object for one canvas. draw(state) with
      * state = { res, phi, psi, level, layers: { computed, points, contours, trail, regions }, trail: Map("i,j" → level) }
@@ -93,6 +112,7 @@ const RamaViews = (() => {
             ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t, pw, ph); ctx.clip();
 
             if (L.computed) { ctx.imageSmoothingEnabled = false; ctx.drawImage(mapBitmap(s.res), M.l, M.t, pw, ph); }
+            if (L.hbonds) { ctx.imageSmoothingEnabled = false; ctx.drawImage(hbondBitmap(), M.l, M.t, pw, ph); }
 
             // grid
             ctx.lineWidth = 1;
@@ -210,5 +230,41 @@ const RamaViews = (() => {
         return sc;
     }
 
-    return { createPlot, scene, observedClass, STATUS };
+    /**
+     * Scene for a regular chain. xyz: atom positions in the axis frame (same order as chain.atoms),
+     * hb: hydrogen bonds, col: collisions, o: { hbonds, side, axis, labels, extent }.
+     */
+    function chainScene(chain, xyz, hb, col, o) {
+        const sc = { spheres: [], cylinders: [], discs: [], quads: [], labels: [] };
+        const side = a => a.name === 'CB' || a.name === 'HA';
+        chain.atoms.forEach((a, i) => {
+            if (!o.side && side(a)) return;
+            sc.spheres.push({ p: xyz[i], r: BALL[a.el] * 0.9, color: a.name === 'CA' ? CALPHA : ELEMENT[a.el] });
+        });
+        for (const [i, j] of chain.bonds) {
+            if (!o.side && (side(chain.atoms[i]) || side(chain.atoms[j]))) continue;
+            const bb = !side(chain.atoms[i]) && !side(chain.atoms[j]) && chain.atoms[i].el !== 'H' && chain.atoms[j].el !== 'H' && chain.atoms[i].el !== 'O' && chain.atoms[j].el !== 'O';
+            sc.cylinders.push({ a: xyz[i], b: xyz[j], r: bb ? 0.11 : 0.07, color: bb ? [0.62, 0.61, 0.58] : BOND });
+        }
+        if (o.hbonds) for (const b of hb) {
+            const p = xyz[chain.res[b.acc].O], q = xyz[chain.res[b.don].H], rgb = (HB_RGB[b.k] || [90, 90, 90]).map(v => v / 255);
+            const n = 4;                                   // dashed: n short pieces
+            for (let k = 0; k < n; k++) {
+                const t0 = (k + 0.15) / n, t1 = (k + 0.75) / n;
+                sc.cylinders.push({ a: [0, 1, 2].map(d => p[d] + (q[d] - p[d]) * t0), b: [0, 1, 2].map(d => p[d] + (q[d] - p[d]) * t1), r: 0.06, color: rgb });
+            }
+        }
+        if (o.axis) sc.cylinders.push({ a: [0, -o.extent, 0], b: [0, o.extent, 0], r: 0.035, color: [0.2, 0.2, 0.2] });
+        for (const c of col.slice(0, 12)) {
+            const a = xyz[c.i], b = xyz[c.j];
+            sc.cylinders.push({ a, b, r: 0.05, color: CLASH[2] });
+            sc.discs.push({ c: mid(a, b), n: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], r: 0.3, color: CLASH[2] });
+        }
+        if (o.labels) for (let r = 1; r <= chain.n; r++) sc.labels.push({ p: xyz[chain.res[r].CA], text: String(r), dx: 13, size: 12, bold: true });
+        sc.labels.push({ p: xyz[chain.res[0].CA], text: 'N-terminus', dy: 16, size: 11.5, color: '#5b564e' });
+        sc.labels.push({ p: xyz[chain.res[chain.n + 1].CA], text: 'C-terminus', dy: -16, size: 11.5, color: '#5b564e' });
+        return sc;
+    }
+
+    return { createPlot, scene, chainScene, observedClass, STATUS, HB_HEX, HB_NAME };
 })();

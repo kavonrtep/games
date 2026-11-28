@@ -15,44 +15,77 @@
 
         <div class="game-container">
             <div class="main-panel at-main bl-main">
-                <section class="rm-stage">
+                <div class="bl-tabs">
+                    <button class="bl-tab active" data-tab="one">1 · One residue: φ, ψ and clashes</button>
+                    <button class="bl-tab" data-tab="chain">2 · A whole chain: secondary structure</button>
+                </div>
+
+                <section class="rm-stage" id="tab-one">
                     <div class="rm-two">
                         <div>
                             <h2>Peptide fragment <span class="dp-count" id="rm-res-name"></span></h2>
-                            <div class="rm-view" id="rm-view">
-                                <canvas id="rm-gl"></canvas>
-                                <canvas id="rm-overlay"></canvas>
-                                <div class="rm-nogl" id="rm-nogl" hidden>WebGL is not available in this browser, so the 3D model cannot be shown. The plot and the list of clashes still work.</div>
+                            <div class="rm-view">
+                                <canvas id="rm-gl" class="rm-gl"></canvas>
+                                <canvas id="rm-overlay" class="rm-overlay"></canvas>
+                                <div class="rm-nogl" hidden>WebGL is not available in this browser, so the 3D model cannot be shown. The plot and the list of clashes still work.</div>
                             </div>
                             <p class="dp-hint">Drag to turn the model · wheel to zoom · double-click to reset the view. The central residue stands still; φ swings the peptide unit before it, ψ the one after it.</p>
                         </div>
                         <div>
                             <h2>Ramachandran plot</h2>
                             <div class="rm-plot-wrap">
-                                <canvas id="rm-plot" tabindex="0" aria-label="Ramachandran plot: phi on the horizontal axis, psi on the vertical axis. Arrow keys move the conformation."></canvas>
-                                <div class="rm-tip" id="rm-tip" hidden></div>
+                                <canvas id="rm-plot" class="rm-plot" tabindex="0" aria-label="Ramachandran plot: phi on the horizontal axis, psi on the vertical axis. Arrow keys move the conformation."></canvas>
+                                <div class="rm-tip" hidden></div>
                             </div>
                             <p class="dp-hint">Drag the marker (or click anywhere) to set both angles at once. Arrow keys: 1°, with <kbd>Shift</kbd> 10°.</p>
-                            <div class="rm-legend" id="rm-legend"></div>
+                            <div class="rm-legend"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rm-stage" id="tab-chain" hidden>
+                    <div class="rm-two">
+                        <div>
+                            <h2>Poly-alanine chain <span class="dp-count" id="rm-chain-name"></span></h2>
+                            <div class="rm-view">
+                                <canvas id="rm-gl2" class="rm-gl"></canvas>
+                                <canvas id="rm-overlay2" class="rm-overlay"></canvas>
+                                <div class="rm-nogl" hidden>WebGL is not available in this browser, so the 3D model cannot be shown. The plot and the numbers still work.</div>
+                            </div>
+                            <p class="dp-hint">Every residue has the same φ and ψ. The axis of the chain is kept vertical, N-terminus at the bottom. Drag to turn · wheel to zoom · double-click to reset.</p>
+                        </div>
+                        <div>
+                            <h2>Ramachandran plot</h2>
+                            <div class="rm-plot-wrap">
+                                <canvas id="rm-plot2" class="rm-plot" tabindex="0" aria-label="Ramachandran plot: phi on the horizontal axis, psi on the vertical axis. Arrow keys move the conformation of every residue of the chain."></canvas>
+                                <div class="rm-tip" hidden></div>
+                            </div>
+                            <p class="dp-hint">Drag the marker: all residues follow. Arrow keys: 1°, with <kbd>Shift</kbd> 10°.</p>
+                            <div class="rm-legend"></div>
                         </div>
                     </div>
                 </section>
 
                 <section>
-                    <h2>This conformation</h2>
+                    <h2 id="rm-detail-title">This conformation</h2>
                     <div class="rm-status" id="rm-status"></div>
                     <div id="rm-clashes"></div>
                 </section>
             </div>
 
             <div class="side-panel at-side">
-                <section>
+                <section data-for="one">
                     <h2>The principle</h2>
                     <p>The peptide bond is planar and does not rotate. Each residue therefore has only two free main-chain angles: <strong class="rm-phi">φ</strong> (rotation about N–Cα) and <strong class="rm-psi">ψ</strong> (rotation about Cα–C).</p>
                     <p>Most combinations of φ and ψ push two atoms into the same space. What is left over is, almost exactly, the α-helix and the β-strand. That is the Ramachandran principle (1963).</p>
                 </section>
+                <section data-for="chain" hidden>
+                    <h2>Repeat the angles, get a structure</h2>
+                    <p>Secondary structure is nothing more than the same <strong class="rm-phi">φ</strong> and <strong class="rm-psi">ψ</strong> repeated along the chain. Any repeated pair of angles winds the chain into a helix; a β-strand is the helix with two residues per turn.</p>
+                    <p>What makes a few of these helices special is that the C=O of one residue lands exactly opposite an N–H further along the chain, and a hydrogen bond forms.</p>
+                </section>
 
-                <section class="scoring-controls">
+                <section class="scoring-controls" data-for="one">
                     <h2>Residue</h2>
                     <div class="dp-mode" id="rm-res">
                         <label><input type="radio" name="rm-res" value="ala" checked> Alanine</label>
@@ -67,21 +100,30 @@
                     <div class="hm-controls-1">
                         <div class="control-group"><label for="rm-phi"><span class="rm-phi">φ &nbsp;C(i−1)–N–Cα–C</span> <span id="rm-phi-value"></span></label><input type="range" id="rm-phi" class="rm-range-phi" min="-180" max="180" step="1"></div>
                         <div class="control-group"><label for="rm-psi"><span class="rm-psi">ψ &nbsp;N–Cα–C–N(i+1)</span> <span id="rm-psi-value"></span></label><input type="range" id="rm-psi" class="rm-range-psi" min="-180" max="180" step="1"></div>
+                        <div class="control-group" data-for="chain" hidden><label for="rm-len">residues in the chain <span id="rm-len-value"></span></label><input type="range" id="rm-len" min="6" max="18" step="1"></div>
                     </div>
                     <div class="rm-presets" id="rm-presets"></div>
                 </section>
 
                 <section class="scoring-controls">
                     <h2>Show</h2>
-                    <div class="rm-checks">
+                    <div class="rm-checks" data-for="one">
                         <span class="at-param-title">3D model</span>
                         <label><input type="checkbox" id="rm-show-vdw"> real atom sizes (contact spheres)</label>
                         <label><input type="checkbox" id="rm-show-clashes" checked> clashes</label>
                         <label><input type="checkbox" id="rm-show-planes"> peptide planes</label>
                         <label><input type="checkbox" id="rm-show-labels" checked> atom names</label>
                     </div>
+                    <div class="rm-checks" data-for="chain" hidden>
+                        <span class="at-param-title">3D model</span>
+                        <label><input type="checkbox" id="rm-chain-hbonds" checked> hydrogen bonds C=O ··· H–N</label>
+                        <label><input type="checkbox" id="rm-chain-side" checked> side chains (Cβ) and Hα</label>
+                        <label><input type="checkbox" id="rm-chain-axis" checked> axis of the helix</label>
+                        <label><input type="checkbox" id="rm-chain-labels" checked> residue numbers</label>
+                    </div>
                     <div class="rm-checks">
                         <span class="at-param-title">Plot</span>
+                        <label data-for="chain" hidden><input type="checkbox" id="rm-layer-hbonds"> where hydrogen bonds form (computed)</label>
                         <label><input type="checkbox" id="rm-layer-trail" checked> conformations I have tried</label>
                         <label><input type="checkbox" id="rm-layer-computed"> computed map (hard spheres)</label>
                         <label><input type="checkbox" id="rm-layer-points" checked> residues observed in proteins</label>
@@ -91,7 +133,7 @@
                     <div class="dp-answer-row"><button id="rm-clear-trail">Clear my trail</button><span class="dp-hint" id="rm-trail-count"></span></div>
                 </section>
 
-                <section>
+                <section data-for="one">
                     <h2>Things to try</h2>
                     <ol class="rm-tasks">
                         <li>Start in the <strong>β-strand</strong> and increase φ towards 0°. Which atoms meet first? Carry on to +120°: what does Cβ hit there?</li>
@@ -102,11 +144,27 @@
                         <li>Change to <strong>proline</strong>. Why is φ no longer free, and which atom is missing from the nitrogen?</li>
                     </ol>
                 </section>
+                <section data-for="chain" hidden>
+                    <h2>Things to try</h2>
+                    <ol class="rm-tasks">
+                        <li>Go to the <strong>α-helix</strong>. Which residue does the C=O of residue 3 bond to? Count the residues in one turn and compare with the number in the table.</li>
+                        <li>Drag slowly from the α-helix to the <strong>3₁₀-helix</strong>. At which point do the bonds jump from i+4 to i+3? What happens to the rise per residue?</li>
+                        <li>Go to the <strong>β-strand</strong>. There is not a single hydrogen bond. Where are the C=O and N–H groups pointing, and what would they need?</li>
+                        <li>Switch on "where hydrogen bonds form". Which of the coloured areas contain observed residues, and which are empty? Why?</li>
+                        <li>Compare the <strong>α-helix</strong> with the <strong>left-handed α</strong>: the same bonds, the same numbers. So why is one of them almost never built from L-amino acids? (Tab 1 has the answer.)</li>
+                        <li>Find a conformation where the chain closes into a flat ring (rise near 0). What goes wrong?</li>
+                    </ol>
+                </section>
 
-                <section>
+                <section data-for="one">
                     <h2>How it is computed</h2>
                     <p class="dp-hint">The fragment is built with standard bond lengths and angles (N–Cα–C = 110°, trans planar peptides). Two non-bonded atoms clash when they are closer than the contact distances of Ramachandran &amp; Sasisekharan (1968): a <em>normal</em> limit and a slightly shorter <em>outer</em> limit for each pair of elements. Cβ counts as one sphere; side-chain hydrogens are drawn but not tested.</p>
                     <p class="dp-hint">Observed data: residues with main-chain B &lt; 30 from the Top500 structures, and the MolProbity Top8000 contours (favoured = 98 % of residues). Richardson Lab, Duke University, <a href="https://github.com/rlabduke/reference_data">reference_data</a>, CC BY 4.0; Lovell et al. (2003) Proteins 50:437.</p>
+                </section>
+                <section data-for="chain" hidden>
+                    <h2>How it is computed</h2>
+                    <p class="dp-hint">The chain is poly-alanine with rigid standard geometry, capped at both ends so that every residue has both peptide units. Hydrogen bonds follow DSSP (Kabsch &amp; Sander 1983): an electrostatic energy between C=O and N–H below −0.5 kcal/mol. Residues per turn, rise and radius are measured on the Cα atoms. A real helix is not rigid: bond angles give a little, so its numbers differ slightly, and the tight π-helix, which collides with itself here, exists only as short, distorted pieces.</p>
+                    <p class="dp-hint">Observed data as in tab 1 (Richardson Lab <a href="https://github.com/rlabduke/reference_data">reference_data</a>, CC BY 4.0).</p>
                 </section>
             </div>
         </div>
